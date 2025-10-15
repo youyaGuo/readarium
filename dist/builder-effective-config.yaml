@@ -1,0 +1,21 @@
+directories:
+  output: dist
+  buildResources: build
+appId: com.yourname.readitools
+productName: Readitools
+files:
+  - filter:
+      - main.js
+      - preload.js
+      - renderer/**/*
+      - package.json
+win:
+  target: nsis
+  icon: assets/icon.ico
+mac:
+  target: dmg
+  icon: assets/icon.icns
+linux:
+  target: AppImage
+  icon: assets/icon.png
+electronVersion: 31.7.7

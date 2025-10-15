@@ -1,0 +1,232 @@
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  outline: none; /* 移除默认的focus outline */
+}
+
+/* 移除所有元素的默认focus outline */
+* {
+  outline: none;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.flexColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* gap: 8px; */
+}
+.flexStart {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  /* gap: 8px; */
+}
+.flexBetween {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+/* 顶部固定拖拽区域 */
+.top-drag-area {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  -webkit-app-region: drag;
+  z-index: 2147483648; /* 比工具栏更高 */
+  cursor: grab;
+  border-bottom: 1px solid  rgba(240, 240, 240, 0.1);
+}
+.top-drag-area:active { cursor: grabbing; }
+
+.toolbar {
+  -webkit-app-region: no-drag; /* 默认可交互，避免拖拽拦截点击 */
+  position: fixed;
+  top: 50%;
+  right: 24px; /* 离右边缘更大间距，便于抓取缩放 */
+  transform: translateY(-50%);
+  z-index: 2147483647; /* 窗口内最高层级，避免被内部元素遮挡 */
+  display: flex;
+  flex-direction: column; /* 垂直工具栏 */
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(240, 240, 240, 0.5);
+  /* border: 1px solid rgba(0,0,0,0.08); */
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  /* transition: height 140ms ease, padding 140ms ease, background 140ms ease, transform 140ms ease; */
+  pointer-events: auto;
+  overflow-y: auto; /* 窗口缩小时可滚动 */
+  max-height: calc(100vh - 48px); /* 视口高度减去上下边距 */
+  overscroll-behavior: contain;
+}
+.toolbar * { -webkit-app-region: no-drag; }
+.toolbar .right { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.toolbar #btnCloseReader { width: 100%; height: 28px; line-height: 28px; padding: 0; }
+.toolbar #btnShowReader { padding: 6px 8px; }
+/* 中间留白用于拖拽 */
+.drag-spacer {
+  -webkit-app-region: drag; /* 作为手柄拖拽整个窗口 */
+  flex: 0 0 auto;
+  height: 40px; /* 增大拖拽手柄高度 */
+  cursor: grab;
+}
+.drag-spacer:active { cursor: grabbing; }
+
+.reader {
+  flex: 1;
+  overflow-y: auto;
+  background: transparent; /* 背景始终透明 */
+  transition: opacity 180ms ease;
+  border: 2px solid rgba(240, 240, 240, 0.1);
+  padding: 24px 28px 60px;
+  border-radius: 8px;
+
+  /* 默认允许交互与文本选择，避免影响工具栏点击 */
+}
+/* 仅在按住 Alt 时开启拖拽 */
+.drag-mode .reader { -webkit-app-region: drag; user-select: none; cursor: grab; }
+.drag-mode .reader:active { cursor: grabbing; }
+
+.content {
+  font-family: sans-serif;
+  font-size: 18px;
+  line-height: 1.8;
+  color: rgba(34, 34, 34, 0.95);
+  user-select: text;
+  white-space: pre-wrap;
+}
+
+/* 悬停隐蔽：默认低不透明度，鼠标进入提高，移出降低 */
+body.hidden .reader {
+  opacity: 0.06;
+}
+body.visible .reader {
+  opacity: 1;
+}
+
+/* 阅读区显隐动画（持久化控制） */
+.reader.is-hiding {
+  opacity: 0;
+}
+
+/* 底部触发条：悬停显示工具栏 */
+/* 不再使用底部触发条：改为手动收起/展开 */
+.toolbar-handle { display: none; }
+
+/* 工具栏收起状态：保留瘦条可点按展开 */
+.toolbar-collapsed .toolbar {
+  /* 右下角胶囊：仅保留关键按钮 */
+  right: 24px; /* 收起态远离右边，保留缩放热区 */
+  bottom: 12px;
+  top: auto;
+  transform: none;
+  height: auto;
+  padding: 8px;
+  border-radius: 999px;
+  background: rgba(240, 240, 240, 0.5); /* 保持与展开状态一致的背景 */
+  border: none; /* 明确移除边框 */
+  gap: 6px;
+  max-height: none; /* 收起态不需要滚动 */
+  overflow: visible;
+}
+.toolbar-collapsed .toolbar .left { display: none; }
+.toolbar-collapsed .drag-spacer { display: none; }
+    .toolbar-collapsed .toolbar .right > *:not(#btnToggleBar) { display: none; }
+    .toolbar-collapsed .toolbar #btnToggleBar { padding: 6px 10px; }
+
+/* 按住 Alt 进入拖拽模式：阅读区可拖动窗口，不可选中文本 */
+.drag-mode .reader {
+  -webkit-app-region: drag;
+  user-select: none;
+  cursor: grab;
+}
+.drag-mode .reader:active { cursor: grabbing; }
+.drag-mode .reader * {
+  -webkit-app-region: no-drag; /* 内部控件保持不拖拽，以避免误操作 */
+}
+
+/* 简洁控件 */
+label { font-size: 12px; color: #333; margin-right: 8px; }
+input[type="number"] { width: 64px; }
+
+/* 按钮：mini 风格，统一外观 */
+button,.button {
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 6px;
+  border: 1px solid rgba(0,0,0,0.15);
+  background: rgba(240,240,240,0.35);
+  color: #222;
+  backdrop-filter: blur(2px);
+}
+button:hover { background: rgba(240,240,240,0.5); }
+button:active { background: rgba(240,240,240,0.6); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 输入控件：去除白底，统一边框与圆角 */
+input, select, textarea {
+  background: transparent;
+  color: #222;
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(0,0,0,0.3);
+}
+/* 特殊类型的细化 */
+input[type="range"] {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+input[type="color"] {
+  background: transparent;
+  padding: 0;
+  width: 28px;
+  height: 24px;
+}
+
+/*定义滚动条宽高及背景，宽高分别对应横竖滚动条的尺寸
+  定义滚动条的轨道，内阴影及圆角*/
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 12px;
+  }
+  
+  /*背景*/
+  ::-webkit-scrollbar-track {
+    background-color: (0,0,0,rgba(0,0,0,0.08));
+    border-radius: 6px;
+  }
+  
+  /*内轨道*/
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(240, 240, 240, 0.1);
+    border-radius: 6px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(240, 240, 240, 0.2);
+  }
+  
+  ::-webkit-scrollbar-thumb:active {
+    background-color: rgba(240, 240, 240, 0.3);
+  }
